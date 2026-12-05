@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -75,7 +76,7 @@ func TestAuthorizationParamsOnSignInURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := u.Query()
-	if q.Get("access_type") != "offline" || q.Get("prompt") != "consent" || !strings.HasPrefix(q.Get("scope"), "read") || q.Get("code_challenge") == "" || q.Get("state") == "" {
+	if q.Get("access_type") != "offline" || q.Get("prompt") != "consent" || !slices.Contains(strings.Fields(q.Get("scope")), "read") || q.Get("code_challenge") == "" || q.Get("state") == "" {
 		t.Fatal(q)
 	}
 }
