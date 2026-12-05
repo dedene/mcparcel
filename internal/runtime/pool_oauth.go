@@ -143,13 +143,19 @@ func loginOptions(ctx context.Context, req Request, canonical string) (*auth.Log
 
 // finishLogin lists tools on the new session so the sign-in completes, and
 // keeps a signed-in session pooled. e is the session's connect error. A
-// session that was never asked to sign in is retired, so its login-mode
-// handler never serves an ordinary call. A sign-in an auth lock overtook
-// clears no lock and is retired. refreshed reports that the connection's
-// 1Password values were read again first.
-func (p *pool) finishLogin(ctx context.Context, name, canonical string, entry *poolEntry, handler *auth.OAuthHandler, e error, epoch uint64, refreshed bool, fail func(error) Response) Response {
+// connection marked OAuth (marked) whose server listed tools without asking
+// signs in anyway: its calls need a stored session, and some servers
+// challenge only tools/call. An unmarked session that was never asked to sign
+// in is retired, so its login-mode handler never serves an ordinary call. A
+// sign-in an auth lock overtook clears no lock and is retired. refreshed
+// reports that the connection's 1Password values were read again first.
+func (p *pool) finishLogin(ctx context.Context, name, canonical string, entry *poolEntry, handler *auth.OAuthHandler, e error, epoch uint64, refreshed, marked bool, fail func(error) Response) Response {
 	if e == nil {
-		if _, e = entry.session.Tools(ctx); e != nil || handler == nil || !handler.SignedIn() {
+		_, e = entry.session.Tools(ctx)
+		if e == nil && marked && handler != nil && !handler.SignedIn() {
+			e = handler.SignIn(ctx)
+		}
+		if e != nil || handler == nil || !handler.SignedIn() {
 			p.retire(canonical, entry)
 		} else if !p.unlockOAuth(canonical, epoch) {
 			// An auth lock ran after this sign-in: it stays locked.

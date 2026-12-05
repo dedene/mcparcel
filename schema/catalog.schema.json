@@ -414,6 +414,29 @@
           "pattern": "^[^\\x00]*$",
           "minLength": 1,
           "$comment": "MCParcel also validates semantic URL/path/duration/reference rules."
+        },
+        "authorizationParams": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[\\x21-\\x7e]+$",
+            "not": {
+              "enum": [
+                "client_id",
+                "code_challenge",
+                "code_challenge_method",
+                "redirect_uri",
+                "resource",
+                "response_type",
+                "scope",
+                "state"
+              ]
+            }
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$"
+          },
+          "$comment": "Extra authorization URL parameters, such as access_type. Authorization-code grant only. MCParcel also rejects reserved names case-insensitively."
         }
       },
       "required": [
@@ -458,6 +481,11 @@
             {
               "required": [
                 "clientName"
+              ]
+            },
+            {
+              "required": [
+                "authorizationParams"
               ]
             }
           ]

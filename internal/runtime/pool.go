@@ -319,7 +319,7 @@ func (p *pool) Handle(ctx context.Context, id string, req Request, before func()
 	}
 	entry, handler, e := p.session(workCtx, canonical, hash, c, lease, gate, req.Connection, login, w.epoch)
 	if login != nil {
-		return p.finishLogin(workCtx, req.Connection, canonical, entry, handler, e, w.epoch, len(refs) > 0, fail)
+		return p.finishLogin(workCtx, req.Connection, canonical, entry, handler, e, w.epoch, len(refs) > 0, c.Auth != nil, fail)
 	}
 	if e != nil {
 		return fail(e)

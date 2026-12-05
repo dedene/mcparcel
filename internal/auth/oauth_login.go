@@ -45,6 +45,37 @@ func (h *OAuthHandler) login(ctx context.Context, req *http.Request, resp *http.
 	return nil
 }
 
+// SignIn signs in a login-mode handler whose server never asked: some
+// servers, such as Google Workspace's, answer initialize and tools/list
+// without a token and challenge only tools/call. Discovery starts from the
+// MCP URL's protected-resource metadata, as after a 401 without a challenge.
+func (h *OAuthHandler) SignIn(ctx context.Context) error {
+	if h.opts.Login == nil {
+		return NotSignedIn(h.opts.Name, h.opts.Account)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, h.opts.URL, http.NoBody)
+	if err != nil {
+		return err
+	}
+	resp := &http.Response{StatusCode: http.StatusUnauthorized, Header: http.Header{}, Body: http.NoBody, Request: req}
+	return h.login(ctx, req, resp)
+}
+
+// withAuthorizationParams adds a definition's extra parameters to the
+// authorization URL. Validation keeps the flow's own parameters out of them.
+func withAuthorizationParams(raw string, params map[string]string) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", err
+	}
+	q := u.Query()
+	for k, v := range params {
+		q.Set(k, v)
+	}
+	u.RawQuery = q.Encode()
+	return u.String(), nil
+}
+
 func (h *OAuthHandler) loginLocked(ctx context.Context, req *http.Request, resp *http.Response) (err error) {
 	issuer, resource, asm, found, err := discoverIssuer(ctx, h.client, h.opts.URL, resp.Header.Values("WWW-Authenticate"))
 	if err != nil {
@@ -90,6 +121,15 @@ func (h *OAuthHandler) loginLocked(ctx context.Context, req *http.Request, resp 
 	cfg := &sdkauth.AuthorizationCodeHandlerConfig{
 		RedirectURL: cb.redirect,
 		AuthorizationCodeFetcher: func(ctx context.Context, args *sdkauth.AuthorizationArgs) (*sdkauth.AuthorizationResult, error) {
+			if len(h.auth.AuthorizationParams) > 0 {
+				withParams := *args
+				var err error
+				if withParams.URL, err = withAuthorizationParams(args.URL, h.auth.AuthorizationParams); err != nil {
+					stage, failCode = "authorization", "invalid_authorization_url"
+					return nil, h.authFailed(fmt.Sprintf("Could not build the sign-in URL for %s.", h.opts.Label))
+				}
+				args = &withParams
+			}
 			res, err := cb.fetch(ctx, args)
 			switch {
 			case !cb.answered:
