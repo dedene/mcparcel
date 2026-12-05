@@ -49,18 +49,20 @@ type (
 	}
 	// OAuth.Grant is GrantAuthorizationCode (also when empty) or
 	// GrantClientCredentials; TokenURL is the client_credentials token
-	// endpoint, used without discovery.
+	// endpoint, used without discovery. AuthorizationParams are extra query
+	// parameters on the authorization URL, such as Google's access_type.
 	OAuth struct {
-		Type                    string   `json:"type"`
-		Grant                   string   `json:"grant,omitempty"`
-		TokenURL                string   `json:"tokenUrl,omitempty"`
-		ClientName              string   `json:"clientName,omitempty"`
-		Scopes                  []string `json:"scopes,omitempty"`
-		ClientID                *Value   `json:"clientId,omitempty"`
-		ClientSecret            *Value   `json:"clientSecret,omitempty"`
-		TokenEndpointAuthMethod string   `json:"tokenEndpointAuthMethod,omitempty"`
-		RedirectURL             string   `json:"redirectUrl,omitempty"`
-		IssuerURL               string   `json:"issuerUrl,omitempty"`
+		Type                    string            `json:"type"`
+		Grant                   string            `json:"grant,omitempty"`
+		TokenURL                string            `json:"tokenUrl,omitempty"`
+		ClientName              string            `json:"clientName,omitempty"`
+		Scopes                  []string          `json:"scopes,omitempty"`
+		ClientID                *Value            `json:"clientId,omitempty"`
+		ClientSecret            *Value            `json:"clientSecret,omitempty"`
+		TokenEndpointAuthMethod string            `json:"tokenEndpointAuthMethod,omitempty"`
+		RedirectURL             string            `json:"redirectUrl,omitempty"`
+		IssuerURL               string            `json:"issuerUrl,omitempty"`
+		AuthorizationParams     map[string]string `json:"authorizationParams,omitempty"`
 	}
 )
 

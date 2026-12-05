@@ -141,6 +141,16 @@ public client (`none`: client ID in the form body), not RFC 7591's
 `client_secret_basic` default, which some servers refuse with an empty secret.
 `redirectUrl` must be `http` on `127.0.0.1`, `[::1]` or `localhost`; without it the
 callback is `http://127.0.0.1:<random port>/callback`.
+`authorizationParams` (optional object of strings) adds query parameters to the
+authorization URL, for providers that need more than the standard flow: Google
+issues a refresh token only with `{"access_type": "offline"}`, and
+`"prompt": "consent"` makes it issue a new one on a re-login. Names are printable
+ASCII and never one the flow sets itself (`client_id`, `code_challenge`,
+`code_challenge_method`, `redirect_uri`, `resource`, `response_type`, `scope`,
+`state`, any case); values have no control characters.
+A connection with `auth` (authorization code) signs in through `auth <mcp>` even
+when its server never answers 401 before a tool call, as Google Workspace's MCP
+servers do: discovery then starts from the MCP URL's protected-resource metadata.
 Use discovery otherwise; bind state/tokens to the discovered issuer and resource.
 Missing registered client information is an actionable error if registration is
 unavailable. Do not assume `clientName` is interchangeable with a registered ID.
@@ -151,8 +161,8 @@ transport, `tokenUrl`, `clientId` and `clientSecret`; `scopes` is optional and
 `tokenEndpointAuthMethod` is `client_secret_post` (the default, client ID and
 secret in the form body) or `client_secret_basic`. `tokenUrl` is `https`, or
 `http` on a loopback host when the transport's `allowInsecureHttp` is
-`loopback` or `explicit`. `redirectUrl`, `issuerUrl` and `clientName` are
-rejected, and `tokenUrl` is rejected for `authorization_code`. The token URL is
+`loopback` or `explicit`. `redirectUrl`, `issuerUrl`, `clientName` and
+`authorizationParams` are rejected, and `tokenUrl` is rejected for `authorization_code`. The token URL is
 used as given: no discovery, no dynamic registration, no Keychain item. Both
 fields sit under `auth`, so changing them puts an enabled catalog connection in
 `review_required` like any other auth change. Example from a personal

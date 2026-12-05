@@ -559,6 +559,10 @@ and prints no token. `auth lock` as built: see "1Password sessions as built
   client (`clientId`/`clientSecret`, env refs allowed) else DCR, PKCE S256, state,
   RFC 9207 `iss`, issuer/resource binding. Loopback listener on 127.0.0.1 (random
   port unless `redirectUrl` fixes it); port in use: `auth_callback_unavailable`.
+  `authorizationParams` are added to the authorization URL the browser opens.
+  A login whose server listed tools without a 401 signs in anyway when the
+  connection is marked OAuth (`auth` present): some servers challenge only
+  `tools/call`. An unmarked connection then stores nothing (`signedIn: false`).
   The callback page (signed in, failed, expired, mismatch) is embedded, no JS;
   it follows the browser's light or dark preference and declares
   `color-scheme: light dark`.

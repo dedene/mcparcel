@@ -262,6 +262,9 @@ func validateConnection(c *Connection, path string, profiles map[string]ProfileR
 				return fieldError(p+".issuerUrl", "HTTPS required")
 			}
 		}
+		if err := validateAuthorizationParams(a.AuthorizationParams, p+".authorizationParams"); err != nil {
+			return err
+		}
 		if a.ClientID != nil {
 			if err := value(*a.ClientID, p+".clientId", false, true); err != nil {
 				return err
@@ -336,10 +339,41 @@ func validateGrant(a *OAuth, h *HTTP, p string) error {
 		return fieldError(p+".redirectUrl", "not used by client_credentials")
 	case a.IssuerURL != "":
 		return fieldError(p+".issuerUrl", "not used by client_credentials")
+	case len(a.AuthorizationParams) > 0:
+		return fieldError(p+".authorizationParams", "not used by client_credentials")
 	case a.ClientName != "":
 		return fieldError(p+".clientName", "not used by client_credentials")
 	case a.TokenEndpointAuthMethod != "" && a.TokenEndpointAuthMethod != "client_secret_post" && a.TokenEndpointAuthMethod != "client_secret_basic":
 		return fieldError(p+".tokenEndpointAuthMethod", "client_secret_post or client_secret_basic required")
+	}
+	return nil
+}
+
+// reservedAuthorizationParams are the parameters MCParcel and the SDK set on
+// the authorization URL themselves; a definition never overrides them.
+var reservedAuthorizationParams = map[string]bool{
+	"client_id": true, "code_challenge": true, "code_challenge_method": true, "redirect_uri": true,
+	"resource": true, "response_type": true, "scope": true, "state": true,
+}
+
+// validateAuthorizationParams accepts extra authorization URL parameters such
+// as access_type or prompt: a nonempty name of printable ASCII, not one of the
+// parameters the flow sets itself, and a value without control characters.
+func validateAuthorizationParams(params map[string]string, path string) error {
+	for name, v := range params {
+		if name == "" || reservedAuthorizationParams[strings.ToLower(name)] {
+			return fieldError(path, "reserved or empty parameter name")
+		}
+		for _, ch := range name {
+			if ch <= 32 || ch >= 127 {
+				return fieldError(path, "invalid parameter name")
+			}
+		}
+		for _, ch := range v {
+			if ch < 32 || ch == 127 {
+				return fieldError(path, "invalid parameter value")
+			}
+		}
 	}
 	return nil
 }
