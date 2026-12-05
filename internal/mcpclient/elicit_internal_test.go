@@ -43,6 +43,14 @@ func TestPromptFrom(t *testing.T) {
 			{Name: "mid", Type: "boolean", Required: true},
 			{Name: "zeta", Type: "string", Enum: []string{"a", "b"}, Required: true},
 		}}},
+		"enum names": {form(map[string]any{
+			"approval_choice": map[string]any{"type": "string", "title": "Allow?", "enum": []any{"ALLOW_ONCE", "DENY_ONCE"}, "enumNames": []any{"Allow once", "Don't\x1b[1m allow"}},
+		}, "approval_choice"), true, elicit.Prompt{Message: "Fill", Fields: []elicit.Field{
+			{Name: "approval_choice", Title: "Allow?", Type: "string", Enum: []string{"ALLOW_ONCE", "DENY_ONCE"}, EnumNames: []string{"Allow once", "Don't allow"}, Required: true},
+		}}},
+		"enum names mismatched": {form(map[string]any{
+			"x": map[string]any{"type": "string", "enum": []any{"a", "b"}, "enumNames": []any{"Only one"}},
+		}), true, elicit.Prompt{Message: "Fill", Fields: []elicit.Field{{Name: "x", Type: "string", Enum: []string{"a", "b"}}}}},
 		"form drops persist": {&mcp.ElicitParams{Message: "Fill", Meta: mcp.Meta{"persist": both}, RequestedSchema: map[string]any{"properties": map[string]any{"n": map[string]any{"type": "number"}}}}, true, elicit.Prompt{Message: "Fill", Fields: []elicit.Field{{Name: "n", Type: "number"}}}},
 	} {
 		got, ok := promptFrom(c.params, c.forms)
@@ -65,6 +73,7 @@ func TestPromptFrom(t *testing.T) {
 		"number enum":  {form(map[string]any{"x": map[string]any{"type": "string", "enum": []any{1}}}), true},
 		"enum on bool": {form(map[string]any{"x": map[string]any{"type": "boolean", "enum": []any{"a"}}}), true},
 		"dirty enum":   {form(map[string]any{"x": map[string]any{"type": "string", "enum": []any{"a\x1b[1m"}}}), true},
+		"number names": {form(map[string]any{"x": map[string]any{"type": "string", "enum": []any{"a"}, "enumNames": []any{1}}}), true},
 		"bad name":     {form(map[string]any{"a b": map[string]any{"type": "string"}}), true},
 		"11 fields":    {form(many), true},
 		"unknown req":  {form(map[string]any{"x": map[string]any{"type": "string"}}, "y"), true},

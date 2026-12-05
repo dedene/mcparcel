@@ -41,32 +41,38 @@ func (s *session) elicitation(next mcp.MethodHandler) mcp.MethodHandler {
 		if r, ok := req.(*mcp.ElicitRequest); ok {
 			params = r.Params
 		}
-		s.mu.Lock()
-		prompter := s.prompter
-		s.mu.Unlock()
-		if prompter == nil {
-			return s.notAccepted(params, "unavailable", "decline"), nil
-		}
-		prompt, ok := promptFrom(params, prompter.Forms)
-		if !ok {
-			return s.notAccepted(params, "unsupported", "decline"), nil
-		}
-		a := prompter.Ask(ctx, prompt)
-		if prompt.Check(a) != nil {
-			a = elicit.Answer{Action: "cancel"}
-		}
-		switch a.Action {
-		case "decline":
-			return s.notAccepted(params, "declined", a.Action), nil
-		case "cancel":
-			return s.notAccepted(params, "canceled", a.Action), nil
-		}
-		res := &mcp.ElicitResult{Action: "accept", Content: a.Content}
-		if a.Persist != "" {
-			res.Meta = mcp.Meta{"persist": a.Persist}
-		}
-		return res, nil
+		return s.answer(ctx, params), nil
 	}
+}
+
+// answer asks the in-flight call's user one form elicitation, from a server
+// request or from an input-required result; without a user it declines.
+func (s *session) answer(ctx context.Context, params *mcp.ElicitParams) *mcp.ElicitResult {
+	s.mu.Lock()
+	prompter := s.prompter
+	s.mu.Unlock()
+	if prompter == nil {
+		return s.notAccepted(params, "unavailable", "decline")
+	}
+	prompt, ok := promptFrom(params, prompter.Forms)
+	if !ok {
+		return s.notAccepted(params, "unsupported", "decline")
+	}
+	a := prompter.Ask(ctx, prompt)
+	if prompt.Check(a) != nil {
+		a = elicit.Answer{Action: "cancel"}
+	}
+	switch a.Action {
+	case "decline":
+		return s.notAccepted(params, "declined", a.Action)
+	case "cancel":
+		return s.notAccepted(params, "canceled", a.Action)
+	}
+	res := &mcp.ElicitResult{Action: "accept", Content: a.Content}
+	if a.Persist != "" {
+		res.Meta = mcp.Meta{"persist": a.Persist}
+	}
+	return res
 }
 
 // notAccepted records the call's first non-accepted elicitation.
@@ -222,6 +228,17 @@ func schemaFields(schema any) ([]elicit.Field, bool) {
 					f.Enum = append(f.Enum, e)
 				}
 				isString = true
+			case "enumNames":
+				values, _ := v.([]any)
+				f.EnumNames = []string{}
+				for _, e := range values {
+					e, ok := e.(string)
+					if !ok {
+						return nil, false
+					}
+					f.EnumNames = append(f.EnumNames, elicit.Clean(e, 100))
+				}
+				isString = true
 			case "default":
 				isString = true
 			default:
@@ -230,6 +247,10 @@ func schemaFields(schema any) ([]elicit.Field, bool) {
 			if !isString {
 				return nil, false
 			}
+		}
+		if len(f.EnumNames) != len(f.Enum) || slices.Contains(f.EnumNames, "") {
+			// Labels that do not match the values are not shown.
+			f.EnumNames = nil
 		}
 		fields = append(fields, f)
 	}

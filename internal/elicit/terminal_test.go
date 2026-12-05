@@ -182,3 +182,20 @@ func TestAskForm(t *testing.T) {
 		}
 	}
 }
+
+// Enum labels are shown; the answer is the value.
+func TestAskFormEnumNames(t *testing.T) {
+	p := elicit.Prompt{Message: "Use this data?", Fields: []elicit.Field{{
+		Name: "approval_choice", Type: "string", Required: true,
+		Enum: []string{"ALLOW_ONCE", "ALLOW_TOOL_ALWAYS", "DENY_ONCE"}, EnumNames: []string{"Allow once", "Always allow this tool", "Don't allow"},
+	}}}
+	var out bytes.Buffer
+	got := elicit.Ask(context.Background(), strings.NewReader("2\n2\ny\n"), &out, "c", p)
+	want := elicit.Answer{Action: "accept", Content: map[string]any{"approval_choice": "ALLOW_TOOL_ALWAYS"}}
+	if !reflect.DeepEqual(got, want) || p.Check(got) != nil {
+		t.Fatalf("Ask = %+v\n%s", got, out.String())
+	}
+	if !strings.Contains(out.String(), "2) Always allow this tool") || strings.Contains(out.String(), "2) ALLOW_TOOL_ALWAYS") {
+		t.Fatalf("labels not shown:\n%s", out.String())
+	}
+}

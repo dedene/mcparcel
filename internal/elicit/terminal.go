@@ -152,6 +152,9 @@ func (t *term) field(f Field) (any, *Answer) {
 	case f.Enum != nil:
 		opts := make([]string, len(f.Enum))
 		for i, v := range f.Enum {
+			if f.EnumNames != nil {
+				v = f.EnumNames[i]
+			}
 			opts[i] = fmt.Sprintf("%d) %s", i+1, v)
 		}
 		fmt.Fprintf(t.out, "  %s\n", strings.Join(opts, "  "))

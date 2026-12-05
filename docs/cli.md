@@ -318,7 +318,7 @@ invalid entries decline. There is no lasting approval, even when the server list
 `always`: the server does not store an approval it receives (Codex computer use
 only uses it for statistics; the Codex app writes lasting approvals). To approve
 an app for good, approve it in the server's own app. A form with flat string,
-number, integer, boolean or string-enum fields offers `1) Decline (default) 2) Answer`,
+number, integer, boolean or string-enum fields (shown by their `enumNames` labels when the server sends matching ones; the answer is the enum value) offers `1) Decline (default) 2) Answer`,
 asks each field (a required one up to three times, then declines) and ends with
 `Send? [y/N]`. Anything else (nested objects, other schemas, URL mode) is declined
 without asking. Enter declines; Ctrl-D or the 5-minute prompt timeout cancel the
