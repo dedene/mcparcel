@@ -124,6 +124,15 @@ func TestPromptValid(t *testing.T) {
 		"dirty description":  func(p *elicit.Prompt) { p.Fields[3].Description = "a\x07" },
 		"eleven fields":      func(p *elicit.Prompt) { p.Fields = stringFields(11) },
 		"persist with field": func(p *elicit.Prompt) { p.Persist = []string{"session"} },
+		"names without enum": func(p *elicit.Prompt) { p.Fields[3].EnumNames = []string{"A"} },
+		"names count":        func(p *elicit.Prompt) { p.Fields[2].EnumNames = []string{"Fast"} },
+		"empty name label":   func(p *elicit.Prompt) { p.Fields[2].EnumNames = []string{"Fast", ""} },
+		"dirty name label":   func(p *elicit.Prompt) { p.Fields[2].EnumNames = []string{"Fast", "S\x1b[1mlow"} },
+	}
+	named := form()
+	named.Fields[2].EnumNames = []string{"Fast", "Slow"}
+	if err := named.Valid(); err != nil {
+		t.Fatalf("enum names rejected: %v", err)
 	}
 	for name, mutate := range badForm {
 		p := form()

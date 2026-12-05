@@ -250,7 +250,8 @@ before the SDK validates it, and never accepts without the user's answer:
   user picked a persistence. Version mismatch fails closed: binaries must match
   exactly in the handshake, and an older daemon rejects the unknown field.
 - Scope. Approvals (no schema, or an object schema without properties) and forms
-  of flat string, number, integer, boolean and string-enum fields. A persistence
+  of flat string, number, integer, boolean and string-enum fields (an
+  `enumNames` list of matching length labels the choices). A persistence
   offer is shown only for an approval. URL mode, nested or other schemas, and any
   form sent to a dialog are declined as unsupported without asking.
 - Choices. Decline, Allow once, and Allow for this session when the server's
@@ -277,8 +278,14 @@ Anything but an accept during a call is reported with the server's message
 by the user, canceled; see cli.md): a `warnings` entry beside an unchanged result,
 or the error when the server answered the call with a JSON-RPC error. That error
 keeps the pooled session. Only the first non-accept of a call is reported; one
-outside a call is declined silently. Servers on protocol 2026-07-28 ask through
-multi-round-trip results instead, which still end in `input_required`.
+outside a call is declined silently. Servers on protocol 2026-07-28 may ask
+through multi-round-trip results instead (SEP-2322): a tools/call answered with
+`resultType: "input_required"` and form elicitations in `inputRequests`. MCParcel
+asks each one the same way, in request ID order, then sends the call again with
+`inputResponses` and the server's `requestState`, at most 10 sends per call.
+Without a prompt each request is declined, as above, and the server's answer to
+that stands. A result asking for anything else (sampling, roots) or for nothing
+ends in `input_required`, as does a server still asking after 10 sends.
 
 Residual risk: the terminal check cannot tell a person from an agent whose shell
 tool allocates a pseudo-terminal and types the answer, and a computer-use or

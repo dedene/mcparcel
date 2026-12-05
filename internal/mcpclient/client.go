@@ -268,11 +268,35 @@ func (s *session) Call(ctx context.Context, tool string, arguments, meta map[str
 	s.mu.Lock()
 	s.declined, s.reason, s.prompter = "", "", PrompterFrom(ctx)
 	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.prompter = nil
+		s.mu.Unlock()
+	}()
+	params := &mcp.CallToolParams{Meta: meta, Name: tool, Arguments: arguments}
+	for round := 1; ; round++ {
+		res, err := s.callOnce(ctx, params, out)
+		if err == nil || !res.NeedsInput || round >= maxInputRounds {
+			return res, err
+		}
+		// An input-required result (multi round-trip requests): ask the
+		// call's user, then send the call again with the answers.
+		responses, state, ok := s.answerInputRequests(ctx, res.JSON)
+		if !ok {
+			return res, err
+		}
+		params = &mcp.CallToolParams{Meta: meta, Name: tool, Arguments: arguments, InputResponses: responses, RequestState: state}
+	}
+}
+
+// callOnce sends one tools/call and maps its answer; out carries what the
+// call already set (Dispatched).
+func (s *session) callOnce(ctx context.Context, params *mcp.CallToolParams, out Result) (Result, error) {
 	s.tap.arm()
-	r, err := s.sdk.CallTool(auth.WithToolCall(ctx), &mcp.CallToolParams{Meta: meta, Name: tool, Arguments: arguments})
+	r, err := s.sdk.CallTool(auth.WithToolCall(ctx), params)
 	t := s.tap.take()
 	s.mu.Lock()
-	out.Declined, out.DeclineReason, s.prompter = s.declined, s.reason, nil
+	out.Declined, out.DeclineReason = s.declined, s.reason
 	s.mu.Unlock()
 	if err != nil {
 		if abandonedAuth(ctx, err, s.status) {

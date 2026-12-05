@@ -50,7 +50,10 @@ type Field struct {
 	Description string   `json:"description,omitempty"`
 	Type        string   `json:"type"`
 	Enum        []string `json:"enum,omitempty"`
-	Required    bool     `json:"required,omitempty"`
+	// EnumNames are display labels for Enum, in the same order (the
+	// legacy enumNames keyword); the answer is always the Enum value.
+	EnumNames []string `json:"enumNames,omitempty"`
+	Required  bool     `json:"required,omitempty"`
 }
 
 // Answer is the user's reply to a Prompt.
@@ -206,6 +209,14 @@ func (p Prompt) Valid() error {
 		}
 		for j, v := range f.Enum {
 			if v == "" || !clean(v, maxEnumValue) || slices.Contains(f.Enum[:j], v) {
+				return errInvalid
+			}
+		}
+		if f.EnumNames != nil && len(f.EnumNames) != len(f.Enum) {
+			return errInvalid
+		}
+		for _, v := range f.EnumNames {
+			if v == "" || !clean(v, maxEnumValue) {
 				return errInvalid
 			}
 		}
